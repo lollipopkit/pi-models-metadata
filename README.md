@@ -21,7 +21,8 @@ export PIMM_API_TYPE=openai-responses
 # Use this for OpenAI Chat Completions-compatible providers
 export PIMM_API_TYPE=openai-completions
 export PIMM_PROVIDER_NAME=custom-provider-name
-export PIMM_METADATA_DATA_URL=https://yourdomain.com/path/to/models-data.json
+# Defaults to OpenRouter's model list
+export PIMM_METADATA_DATA_URL=https://openrouter.ai/api/v1/models
 export PIMM_CACHE_TTL_SECONDS=3600
 export PIMM_CACHE_DIR=/path/to/cache
 export PIMM_SKIP_CACHE=true

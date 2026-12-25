@@ -9,7 +9,7 @@ import {
 	type ProviderModelConfig,
 } from "@earendil-works/pi-coding-agent";
 
-const DEFAULT_METADATA_URL = "https://ormc.lollipopkit.com/models-data.json";
+const DEFAULT_METADATA_URL = "https://openrouter.ai/api/v1/models";
 const METADATA_URL_ENV = "PIMM_METADATA_DATA_URL";
 const DEFAULT_PROVIDER_NAME = "pimm"; // pi-model-metadata
 const PROVIDER_NAME_ENV = "PIMM_PROVIDER_NAME";
@@ -32,8 +32,8 @@ const CONFIG_FILE_NAME = "pi-models-metadata.env";
 const LEGACY_DOT_ENV_FILE = ".env";
 const ENV_PREFIX = "PIMM_";
 
-interface OrmcModelsResponse {
-	data: OrmcModel[];
+interface MetadataModelsResponse {
+	data: MetadataModel[];
 }
 
 interface ProviderModelsResponse {
@@ -44,9 +44,9 @@ interface ProviderListedModel {
 	id: string;
 	name?: string;
 	context_length?: number;
-	architecture?: OrmcModel["architecture"];
-	pricing?: OrmcModel["pricing"];
-	top_provider?: OrmcModel["top_provider"];
+	architecture?: MetadataModel["architecture"];
+	pricing?: MetadataModel["pricing"];
+	top_provider?: MetadataModel["top_provider"];
 	supported_parameters?: string[];
 }
 
@@ -72,7 +72,7 @@ interface LoadOptions {
 	warn: (message: string) => void;
 }
 
-interface OrmcModel {
+interface MetadataModel {
 	id: string;
 	name: string;
 	context_length?: number;
@@ -93,9 +93,9 @@ interface OrmcModel {
 }
 
 interface MetadataIndex {
-	byId: Map<string, OrmcModel>;
-	byNormalizedId: Map<string, OrmcModel>;
-	byUniqueBasename: Map<string, OrmcModel>;
+	byId: Map<string, MetadataModel>;
+	byNormalizedId: Map<string, MetadataModel>;
+	byUniqueBasename: Map<string, MetadataModel>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -364,7 +364,7 @@ async function fetchWithCache<T>(
 	}
 }
 
-function readPricing(value: unknown): OrmcModel["pricing"] {
+function readPricing(value: unknown): MetadataModel["pricing"] {
 	if (!isRecord(value)) return undefined;
 	return {
 		prompt: asString(value.prompt),
@@ -374,14 +374,14 @@ function readPricing(value: unknown): OrmcModel["pricing"] {
 	};
 }
 
-function readArchitecture(value: unknown): OrmcModel["architecture"] {
+function readArchitecture(value: unknown): MetadataModel["architecture"] {
 	if (!isRecord(value)) return undefined;
 	return {
 		input_modalities: asStringArray(value.input_modalities),
 	};
 }
 
-function readTopProvider(value: unknown): OrmcModel["top_provider"] {
+function readTopProvider(value: unknown): MetadataModel["top_provider"] {
 	if (!isRecord(value)) return undefined;
 	return {
 		context_length: asNumber(value.context_length),
@@ -389,7 +389,7 @@ function readTopProvider(value: unknown): OrmcModel["top_provider"] {
 	};
 }
 
-function readModel(value: unknown): OrmcModel | undefined {
+function readModel(value: unknown): MetadataModel | undefined {
 	if (!isRecord(value)) return undefined;
 
 	const id = asString(value.id);
@@ -424,10 +424,10 @@ function readProviderModel(value: unknown): ProviderListedModel | undefined {
 	};
 }
 
-function readResponse(value: unknown): OrmcModelsResponse | undefined {
+function readResponse(value: unknown): MetadataModelsResponse | undefined {
 	if (!isRecord(value) || !Array.isArray(value.data)) return undefined;
 
-	const data: OrmcModel[] = [];
+	const data: MetadataModel[] = [];
 	for (const entry of value.data) {
 		const model = readModel(entry);
 		if (model) {
@@ -490,10 +490,10 @@ function normalizeModelId(id: string): string {
 		.replace(/(\d)\.(?=\d)/g, "$1-");
 }
 
-function buildMetadataIndex(models: OrmcModel[]): MetadataIndex {
-	const byId = new Map<string, OrmcModel>();
-	const byNormalizedId = new Map<string, OrmcModel>();
-	const basenameBuckets = new Map<string, OrmcModel[]>();
+function buildMetadataIndex(models: MetadataModel[]): MetadataIndex {
+	const byId = new Map<string, MetadataModel>();
+	const byNormalizedId = new Map<string, MetadataModel>();
+	const basenameBuckets = new Map<string, MetadataModel[]>();
 
 	for (const model of models) {
 		byId.set(model.id, model);
@@ -506,7 +506,7 @@ function buildMetadataIndex(models: OrmcModel[]): MetadataIndex {
 		]);
 	}
 
-	const byUniqueBasename = new Map<string, OrmcModel>();
+	const byUniqueBasename = new Map<string, MetadataModel>();
 	for (const [basename, bucket] of basenameBuckets) {
 		if (bucket.length === 1) {
 			byUniqueBasename.set(basename, bucket[0]);
@@ -519,7 +519,7 @@ function buildMetadataIndex(models: OrmcModel[]): MetadataIndex {
 function findMetadata(
 	listedModel: ProviderListedModel,
 	index: MetadataIndex,
-): OrmcModel | undefined {
+): MetadataModel | undefined {
 	const exact = index.byId.get(listedModel.id);
 	if (exact) return exact;
 
@@ -536,7 +536,7 @@ function findMetadata(
 
 function toProviderModel(
 	listedModel: ProviderListedModel,
-	metadata: OrmcModel | undefined,
+	metadata: MetadataModel | undefined,
 ): ProviderModelConfig {
 	const enriched = metadata ?? listedModel;
 
